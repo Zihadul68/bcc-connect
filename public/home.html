@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="stylesheet" href="/css/style.css">
+  <title>BCC Connect – Dashboard</title>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/home.html">
+      <span class="logo">BCC</span>
+      <span><b>BCC Connect</b><small>Secure File Sharing</small></span>
+    </a>
+    <div class="header-actions">
+      <span class="user-pill" id="userBadge">Loading…</span>
+      <button class="btn ghost sm" id="logoutBtn" type="button">Log out</button>
+    </div>
+  </header>
+
+  <main class="dash-wrap">
+    <nav class="dash-tabs" role="tablist">
+      <button class="tab-btn active" data-tab="uploadTab" type="button">Quick Share / Upload</button>
+      <button class="tab-btn" data-tab="filesTab" type="button">My Space <span class="badge" id="fileCountBadge">0</span></button>
+    </nav>
+
+    <!-- Upload Tab -->
+    <section id="uploadTab" class="tab-panel active">
+      <div class="dash-card">
+        <div class="dash-card-head">
+          <div>
+            <h2>Upload a File</h2>
+            <p class="sub">Files are encrypted in your browser with AES-256-GCM before leaving your device.</p>
+          </div>
+          <span class="key-status" id="keyStatus">Checking key…</span>
+        </div>
+
+        <form id="uploadForm" novalidate>
+          <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Drag and drop or click to choose files">
+            <div class="drop-icon">&#8682;</div>
+            <strong>Drag &amp; drop or click to choose files</strong>
+            <span>Upload up to 15 files at a time (Images, PDF, Word .doc/.docx · Max 25 MB each)</span>
+            <input id="fileInput" type="file" multiple accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,image/jpeg,image/png,image/gif,image/webp,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+          </div>
+
+          <ul id="selectedList" class="selected-list"></ul>
+
+          <div class="form-grid">
+            <div>
+              <label for="displayName">File Name (Optional)</label>
+              <input id="displayName" type="text" placeholder="Display name (leave empty to keep original filenames)">
+            </div>
+            <div>
+              <label for="filePassword">Password (Optional for security)</label>
+              <input id="filePassword" type="password" placeholder="Optional download password (min 4 chars)" autocomplete="new-password">
+            </div>
+            <div>
+              <label for="expiresAt">Expiry (Optional)</label>
+              <input id="expiresAt" type="datetime-local">
+            </div>
+            <div>
+              <label for="uploadRecipientSearch">Share With Recipients (Optional)</label>
+              <input id="uploadRecipientSearch" type="text" placeholder="Search registered username…">
+              <div id="uploadRecipientResults" class="recipient-dropdown"></div>
+            </div>
+          </div>
+
+          <div class="visibility-row">
+            <label for="fileVisibility">Visibility</label>
+            <select id="fileVisibility">
+              <option value="private" selected>Private (Only you &amp; selected recipients)</option>
+              <option value="public">Public (Visible in Public Files for all BCC Connect users)</option>
+            </select>
+          </div>
+
+          <div id="uploadSelectedRecipients" class="chip-row"></div>
+
+          <div class="form-actions">
+            <button class="btn" id="uploadBtn" type="submit">Encrypt &amp; Upload</button>
+            <button class="btn ghost" id="resetBtn" type="button">Reset</button>
+          </div>
+          <div class="msg" id="uploadMsg" role="alert"></div>
+        </form>
+      </div>
+
+      <!-- Public Files Section (below Upload card) -->
+      <div class="dash-card" style="margin-top:24px">
+        <div class="dash-card-head">
+          <div>
+            <h2>Public Files</h2>
+            <p class="sub">Files uploaded publicly by BCC Connect users. Only the file owner can delete their public files.</p>
+          </div>
+        </div>
+
+        <form id="publicSearchForm" class="public-search-bar">
+          <input id="publicSearchInput" type="text" placeholder="Search files by name">
+          <button class="btn sm" type="submit">Search</button>
+          <button class="btn ghost sm" id="publicClearBtn" type="button">Clear</button>
+        </form>
+
+        <div class="public-table-wrap">
+          <table class="public-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Uploaded</th>
+                <th>Expiry</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="publicFilesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- My Space Tab -->
+    <section id="filesTab" class="tab-panel">
+      <div class="dash-card">
+        <div class="dash-card-head">
+          <div>
+            <h2>My Uploaded Files</h2>
+            <p class="sub">Files you uploaded. You retain owner access and can share or revoke recipients anytime.</p>
+          </div>
+          <button class="btn ghost sm" id="refreshFilesBtn" type="button">Refresh</button>
+        </div>
+        <div id="ownedFilesList" class="files-list"></div>
+      </div>
+
+      <div class="dash-card" style="margin-top:24px">
+        <div class="dash-card-head">
+          <div>
+            <h2>Shared With Me</h2>
+            <p class="sub">Files other BCC Connect users have encrypted and shared with your public key.</p>
+          </div>
+        </div>
+        <div id="sharedFilesList" class="files-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Unlock Private Key Modal -->
+  <div id="unlockModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="unlockTitle">
+    <div class="modal-card">
+      <h3 id="unlockTitle">Unlock Your Encryption Key</h3>
+      <p class="sub">Enter your BCC Connect account password to unlock your private key locally in this browser.</p>
+      <form id="unlockForm">
+        <label for="unlockPassword">Account Password</label>
+        <input id="unlockPassword" type="password" autocomplete="current-password" required>
+        <div class="form-actions">
+          <button class="btn" type="submit">Unlock Key</button>
+        </div>
+        <div class="msg" id="unlockMsg" role="alert"></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Share File Modal -->
+  <div id="shareModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="shareTitle">Share File</h3>
+        <button class="btn ghost sm" id="closeShareModal" type="button">Close</button>
+      </div>
+      <p class="sub" id="shareFileName"></p>
+      <label for="shareUserSearch">Find Registered User</label>
+      <input id="shareUserSearch" type="text" placeholder="Type username or email…">
+      <div id="shareUserResults" class="recipient-list"></div>
+      <h4 class="mini-head">Currently Shared With</h4>
+      <div id="currentSharesList" class="chip-row"></div>
+      <div class="msg" id="shareMsg" role="alert"></div>
+    </div>
+  </div>
+
+  <!-- File Download Password Modal -->
+  <div id="filePwdModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="filePwdTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="filePwdTitle">File Password Required</h3>
+        <button class="btn ghost sm" id="closeFilePwdModal" type="button">Cancel</button>
+      </div>
+      <p class="sub">This file has an additional download password.</p>
+      <form id="filePwdForm">
+        <label for="downloadFilePassword">File Password</label>
+        <input id="downloadFilePassword" type="password" required>
+        <div class="form-actions">
+          <button class="btn" type="submit">Decrypt &amp; Download</button>
+        </div>
+        <div class="msg" id="filePwdMsg" role="alert"></div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/js/crypto.js"></script>
+  <script src="/js/dashboard.js"></script>
+</body>
+</html>

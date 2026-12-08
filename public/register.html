@@ -1,0 +1,10 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/css/style.css"><title>BCC Connect – Register</title></head><body>
+<header><a class="brand" href="/"><span class="logo">BCC</span><span><b>BCC Connect</b><small>Secure file sharing</small></span></a><a class="btn ghost" href="/">Log in</a></header>
+<section class="hero"><h1>Create your account</h1><p>Your encryption keys are generated in your browser when you register.</p></section>
+<main class="card" style="margin-top:0"><form id="registerForm" novalidate>
+<label for="username">Username</label><input id="username" autocomplete="username">
+<label for="email">E-mail</label><input id="email" type="email" autocomplete="email">
+<label for="password">Password</label><input id="password" type="password" autocomplete="new-password">
+<button class="btn full" type="submit">Create account</button><div class="msg" id="msg" role="alert"></div></form>
+<div class="alt">Already registered?<br><a class="btn ghost" href="/">Log in</a></div></main>
+<script src="/js/crypto.js"></script><script src="/js/auth.js"></script></body></html>
