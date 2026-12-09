@@ -15,6 +15,11 @@ header{display:flex;align-items:center;justify-content:space-between;padding:16p
 .card h2{margin:0 0 4px;font-size:22px}
 label{display:block;margin:16px 0 6px;font-weight:700;font-size:14px}
 input{width:100%;padding:12px 14px;border-radius:8px;border:1px solid #1c4f93;background:#051b3b;color:#fff;font-size:15px}
+.pwd-wrap{position:relative}
+.pwd-wrap input{padding-right:44px}
+.pwd-toggle{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:var(--muted);cursor:pointer;padding:4px;display:flex;align-items:center;justify-content:center;border-radius:6px}
+.pwd-toggle:hover{color:#fff}
+.pwd-toggle:focus-visible{outline:2px solid #fff;outline-offset:1px}
 .card .btn.full{width:100%;margin-top:22px}
 .msg{min-height:20px;margin-top:14px;font-size:14px;color:#ff9a8a}.msg.ok{color:#7ff0ad}
 .alt{margin-top:22px;padding-top:18px;border-top:1px solid var(--line);text-align:center;color:var(--muted)}

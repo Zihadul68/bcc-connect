@@ -6,7 +6,8 @@
 <main class="card"><h2>Log in</h2>
 <form id="loginForm" novalidate>
 <label for="identifier">Username or E-mail</label><input id="identifier" autocomplete="username">
-<label for="password">Password</label><input id="password" type="password" autocomplete="current-password">
+<label for="password">Password</label>
+<div class="pwd-wrap"><input id="password" type="password" autocomplete="current-password"><button type="button" class="pwd-toggle" id="togglePwd" aria-label="Show password" aria-pressed="false"></button></div>
 <button class="btn full" type="submit">Log in</button><div class="msg" id="msg" role="alert"></div></form>
 <div class="alt">Haven’t joined yet? Join now!<br><a class="btn ghost" href="/register.html">Register</a></div></main>
 <script src="/js/crypto.js"></script><script src="/js/auth.js"></script></body></html>
