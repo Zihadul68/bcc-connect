@@ -3,6 +3,8 @@ const express = require('express');
 const cookieParser = require('cookie-parser');
 const multer = require('multer');
 const path = require('path');
+const fs = require('fs');
+const pool = require('./db/pool');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -23,6 +25,11 @@ app.use((err, _req, res, _next) => {
   console.error(err);
   res.status(500).json({ error: 'Server error. Please try again.' });
 });
+
+// Create/upgrade tables on every start (free Render has no shell for `npm run db:setup`)
+pool.query(fs.readFileSync(path.join(__dirname, 'db', 'schema.sql'), 'utf8'))
+  .then(() => console.log('Database ready.'))
+  .catch(e => console.error('Schema init failed:', e.message));
 
 app.listen(process.env.PORT || 3000, () =>
   console.log('BCC Connect running at http://localhost:' + (process.env.PORT || 3000)));

@@ -144,9 +144,9 @@ router.post('/files', requireAuth, upload.array('files', MAX_FILES), async (req,
       const sizeBytes = Number.isFinite(Number(m.originalSize)) ? Number(m.originalSize) : diskFile.size;
 
       const { rows } = await client.query(
-        `INSERT INTO files (owner_id, original_name, display_name, stored_name, mime_type, size_bytes, iv, file_password_hash, is_public, public_file_key, expires_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
-        [req.user.id, cleanOriginal, displayName || null, diskFile.filename, m.mimeType || 'application/octet-stream', sizeBytes, m.iv, filePasswordHash, isPublic, isPublic ? m.publicFileKey : null, expiresAt]
+        `INSERT INTO files (owner_id, original_name, display_name, stored_name, mime_type, size_bytes, iv, file_password_hash, is_public, public_file_key, expires_at, file_data)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
+        [req.user.id, cleanOriginal, displayName || null, diskFile.filename, m.mimeType || 'application/octet-stream', sizeBytes, m.iv, filePasswordHash, isPublic, isPublic ? m.publicFileKey : null, expiresAt, fs.readFileSync(diskFile.path)]
       );
       const fileId = rows[0].id;
       createdIds.push(fileId);
@@ -162,6 +162,7 @@ router.post('/files', requireAuth, upload.array('files', MAX_FILES), async (req,
     }
 
     await client.query('COMMIT');
+    cleanupDiskFiles(uploaded); // temp copies; the encrypted bytes now live in Postgres
     res.status(201).json({ ok: true, fileIds: createdIds });
   } catch (e) {
     await client.query('ROLLBACK').catch(() => {});
@@ -320,7 +321,7 @@ router.post('/files/:id/download', requireAuth, async (req, res) => {
 
   try {
     const { rows } = await pool.query(
-      `SELECT f.stored_name, f.expires_at, f.file_password_hash, f.is_public, f.public_file_key
+      `SELECT f.stored_name, f.file_data, f.expires_at, f.file_password_hash, f.is_public, f.public_file_key
        FROM files f
        LEFT JOIN file_shares fs ON fs.file_id = f.id AND fs.recipient_id = $2
        WHERE f.id = $1 AND (fs.recipient_id IS NOT NULL OR f.is_public = true)`,
@@ -338,14 +339,18 @@ router.post('/files/:id/download', requireAuth, async (req, res) => {
       }
     }
 
-    const filePath = path.join(UPLOAD_DIR, path.basename(file.stored_name));
-    if (!fs.existsSync(filePath)) return bad(res, 'Encrypted file missing from storage.', 404);
+    let data = file.file_data;
+    if (!data) { // legacy rows saved before the DB-storage fix
+      const filePath = path.join(UPLOAD_DIR, path.basename(file.stored_name));
+      if (!fs.existsSync(filePath)) return bad(res, 'This file was lost when the server restarted. Please delete it and upload it again.', 404);
+      data = fs.readFileSync(filePath);
+    }
 
     res.setHeader('Content-Type', 'application/octet-stream');
     if (file.is_public && file.public_file_key) {
       res.setHeader('X-File-Key', file.public_file_key);
     }
-    fs.createReadStream(filePath).pipe(res);
+    res.end(data);
   } catch (e) {
     console.error(e);
     bad(res, 'Download failed.', 500);
