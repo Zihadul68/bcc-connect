@@ -13,7 +13,7 @@
       <span><b>BCC Connect</b><small>Secure File Sharing</small></span>
     </a>
     <div class="header-actions">
-      <span class="user-pill" id="userBadge">Loading…</span>
+      <button class="user-pill user-pill-btn" id="userBadge" type="button" title="Open Profile">Loading…</button>
       <button class="btn ghost sm" id="logoutBtn" type="button">Log out</button>
     </div>
   </header>
@@ -22,6 +22,7 @@
     <nav class="dash-tabs" role="tablist">
       <button class="tab-btn active" data-tab="uploadTab" type="button">Quick Share / Upload</button>
       <button class="tab-btn" data-tab="filesTab" type="button">My Space <span class="badge" id="fileCountBadge">0</span></button>
+      <button class="tab-btn" data-tab="profileTab" type="button">Profile</button>
     </nav>
 
     <!-- Upload Tab -->
@@ -135,6 +136,105 @@
           </div>
         </div>
         <div id="sharedFilesList" class="files-list"></div>
+      </div>
+    </section>
+
+    <!-- Profile Tab -->
+    <section id="profileTab" class="tab-panel">
+      <div class="dash-card">
+        <div class="profile-hero">
+          <div class="profile-avatar" id="profileAvatar">--</div>
+          <div class="profile-hero-info">
+            <div class="profile-name-row">
+              <h2 id="profileHeroName">Loading…</h2>
+              <span class="designation-badge hidden" id="profileDesignationBadge"></span>
+            </div>
+            <p class="sub" id="profileHeroMeta"></p>
+            <div class="profile-stats">
+              <span class="stat-pill" id="profileOwnedStat">0 Uploaded</span>
+              <span class="stat-pill" id="profileSharedStat">0 Shared With Me</span>
+              <span class="stat-pill" id="profileKeyStat">Checking key…</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dash-card" style="margin-top:24px">
+        <div class="dash-card-head">
+          <div>
+            <h2>Profile Information</h2>
+            <p class="sub">View and update your account details, designation, and contact information.</p>
+          </div>
+        </div>
+
+        <form id="profileForm" novalidate>
+          <div class="form-grid">
+            <div>
+              <label for="profUsername">Username</label>
+              <input id="profUsername" type="text" required autocomplete="username">
+            </div>
+            <div>
+              <label for="profEmail">Email Address</label>
+              <input id="profEmail" type="email" required autocomplete="email">
+            </div>
+            <div>
+              <label for="profFullName">Full Name</label>
+              <input id="profFullName" type="text" placeholder="Your full name" autocomplete="name">
+            </div>
+            <div>
+              <label for="profDesignation">Designation</label>
+              <input id="profDesignation" type="text" placeholder="e.g. Software Engineer, Manager" autocomplete="organization-title">
+            </div>
+            <div>
+              <label for="profDepartment">Department / Organization</label>
+              <input id="profDepartment" type="text" placeholder="e.g. Engineering, Operations" autocomplete="organization">
+            </div>
+            <div>
+              <label for="profPhone">Phone</label>
+              <input id="profPhone" type="tel" placeholder="e.g. +1 555 0100" autocomplete="tel">
+            </div>
+          </div>
+
+          <label for="profBio">Bio / Notes</label>
+          <textarea id="profBio" rows="3" maxlength="500" placeholder="Short bio or role description (optional)"></textarea>
+
+          <div class="form-actions">
+            <button class="btn" id="saveProfileBtn" type="submit">Save Profile</button>
+          </div>
+          <div class="msg" id="profileMsg" role="alert"></div>
+        </form>
+      </div>
+
+      <div class="dash-card" style="margin-top:24px">
+        <div class="dash-card-head">
+          <div>
+            <h2>Password &amp; Encryption Key</h2>
+            <p class="sub">For your security, passwords are never stored or shown in plain text. Changing your password also re-encrypts your private key locally.</p>
+          </div>
+        </div>
+
+        <form id="passwordForm" novalidate>
+          <div class="form-grid">
+            <div>
+              <label for="currentPassword">Current Password</label>
+              <input id="currentPassword" type="password" required autocomplete="current-password">
+            </div>
+            <div></div>
+            <div>
+              <label for="newPassword">New Password</label>
+              <input id="newPassword" type="password" required minlength="8" placeholder="At least 8 characters" autocomplete="new-password">
+            </div>
+            <div>
+              <label for="confirmNewPassword">Confirm New Password</label>
+              <input id="confirmNewPassword" type="password" required minlength="8" placeholder="Re-enter new password" autocomplete="new-password">
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button class="btn" id="savePasswordBtn" type="submit">Update Password</button>
+          </div>
+          <div class="msg" id="passwordMsg" role="alert"></div>
+        </form>
       </div>
     </section>
   </main>

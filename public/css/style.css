@@ -100,3 +100,19 @@ input{width:100%;padding:12px 14px;border-radius:8px;border:1px solid #1c4f93;ba
 .pub-name-cell{display:flex;align-items:center;gap:8px;font-weight:600;color:#fff;word-break:break-word}
 .lock-badge{color:#ff8a7a;font-size:13px;font-weight:700}
 .pub-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+/* Profile Section */
+.user-pill-btn{cursor:pointer;font-family:inherit;transition:border-color .15s,color .15s}
+.user-pill-btn:hover{border-color:var(--accent);color:#fff}
+.profile-hero{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.profile-avatar{width:68px;height:68px;border-radius:50%;background:linear-gradient(135deg,#43bdff,#14a0ee);color:#06244d;font-weight:900;font-size:24px;display:flex;align-items:center;justify-content:center;flex-shrink:0;letter-spacing:1px}
+.profile-hero-info{flex:1;min-width:220px}
+.profile-name-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.profile-name-row h2{margin:0;font-size:24px}
+.designation-badge{background:rgba(56,182,255,.18);border:1px solid var(--accent);color:#fff;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px}
+.designation-badge.hidden{display:none}
+.profile-stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.stat-pill{font-size:12px;font-weight:700;padding:5px 11px;border-radius:999px;background:#051b3b;border:1px solid var(--line);color:var(--muted)}
+.stat-pill.ok{color:#7ff0ad;border-color:#2d7a4f}
+textarea{width:100%;padding:12px 14px;border-radius:8px;border:1px solid #1c4f93;background:#051b3b;color:#fff;font-size:15px;font-family:inherit;resize:vertical}
+textarea:focus-visible{outline:3px solid #fff;outline-offset:2px}

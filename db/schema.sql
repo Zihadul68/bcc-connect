@@ -7,9 +7,20 @@ CREATE TABLE IF NOT EXISTS users (
   encrypted_private_key TEXT NOT NULL,
   key_salt TEXT NOT NULL,
   key_iv TEXT NOT NULL,
+  full_name VARCHAR(100),
+  designation VARCHAR(100),
+  department VARCHAR(100),
+  phone VARCHAR(30),
+  bio TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE UNIQUE INDEX IF NOT EXISTS users_username_lower ON users (lower(username));
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS full_name VARCHAR(100);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS designation VARCHAR(100);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS department VARCHAR(100);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS phone VARCHAR(30);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS bio TEXT;
 
 CREATE TABLE IF NOT EXISTS files (
   id SERIAL PRIMARY KEY,

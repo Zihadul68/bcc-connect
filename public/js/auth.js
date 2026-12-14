@@ -37,11 +37,13 @@ if ($('loginForm')) $('loginForm').addEventListener('submit', async e => {
 if ($('registerForm')) $('registerForm').addEventListener('submit', async e => {
   e.preventDefault();
   const username = $('username').value.trim(), email = $('email').value.trim(), password = $('password').value;
+  const fullName = $('fullName') ? $('fullName').value.trim() : '';
+  const designation = $('designation') ? $('designation').value.trim() : '';
   if (password.length < 8) return show('Password must be at least 8 characters.');
   show('Creating your account and encryption keys…', true);
   try {
     const keys = await makeKeys(password);
-    const { ok, data } = await post('/api/register', { username, email, password, ...keys });
+    const { ok, data } = await post('/api/register', { username, email, password, fullName, designation, ...keys });
     if (ok) { show('Account created. Redirecting to log in…', true); setTimeout(() => location.href = '/', 1200); }
     else show(data.error);
   } catch { show('Your browser could not generate keys. Use localhost or HTTPS.'); }

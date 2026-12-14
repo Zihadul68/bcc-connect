@@ -20,13 +20,7 @@ function fromBase64(b64) {
   return bytes;
 }
 
-async function makeKeys(password) {
-  const pair = await crypto.subtle.generateKey(
-    { name: 'RSA-OAEP', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
-    true, ['encrypt', 'decrypt']
-  );
-  const pub = await crypto.subtle.exportKey('spki', pair.publicKey);
-  const priv = await crypto.subtle.exportKey('pkcs8', pair.privateKey);
+async function encryptPrivateKeyBytes(privBuf, password) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
@@ -34,13 +28,34 @@ async function makeKeys(password) {
     { name: 'PBKDF2', salt, iterations: 310000, hash: 'SHA-256' }, base,
     { name: 'AES-GCM', length: 256 }, false, ['encrypt']
   );
-  const encPriv = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, priv);
+  const encPriv = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, privBuf);
   return {
-    publicKey: toBase64(pub),
     encryptedPrivateKey: toBase64(encPriv),
     keySalt: toBase64(salt),
     keyIv: toBase64(iv)
   };
+}
+
+async function makeKeys(password) {
+  const pair = await crypto.subtle.generateKey(
+    { name: 'RSA-OAEP', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+    true, ['encrypt', 'decrypt']
+  );
+  const pub = await crypto.subtle.exportKey('spki', pair.publicKey);
+  const priv = await crypto.subtle.exportKey('pkcs8', pair.privateKey);
+  const wrapped = await encryptPrivateKeyBytes(priv, password);
+  return {
+    publicKey: toBase64(pub),
+    ...wrapped
+  };
+}
+
+async function reencryptPrivateKey(newPassword) {
+  const b64 = sessionStorage.getItem('bcc_priv_pkcs8');
+  if (!b64) {
+    throw new Error('Unlock your private key first before changing your password.');
+  }
+  return encryptPrivateKeyBytes(fromBase64(b64), newPassword);
 }
 
 async function unlockPrivateKey(keysObj, password) {

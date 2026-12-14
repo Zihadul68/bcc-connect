@@ -39,12 +39,21 @@
 
   function updateKeyStatus() {
     const badge = $('keyStatus');
+    const profKey = $('profileKeyStat');
     if (myPrivateKey) {
       badge.textContent = 'Private Key Unlocked';
       badge.className = 'key-status ok';
+      if (profKey) {
+        profKey.textContent = 'Private Key Unlocked';
+        profKey.className = 'stat-pill ok';
+      }
     } else {
       badge.textContent = 'Key Locked';
       badge.className = 'key-status';
+      if (profKey) {
+        profKey.textContent = 'Key Locked';
+        profKey.className = 'stat-pill';
+      }
     }
   }
 
@@ -69,15 +78,18 @@
   }
 
   // Tabs
+  function switchTab(tabId) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === tabId));
+    if (tabId === 'filesTab') loadFiles();
+    if (tabId === 'profileTab') loadProfile();
+  }
+
   document.querySelectorAll('.tab-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-      btn.classList.add('active');
-      $(btn.dataset.tab).classList.add('active');
-      if (btn.dataset.tab === 'filesTab') loadFiles();
-    });
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
   });
+
+  $('userBadge').addEventListener('click', () => switchTab('profileTab'));
 
   // Logout
   $('logoutBtn').addEventListener('click', async () => {
@@ -189,7 +201,7 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'recipient-option';
-        btn.textContent = u.username;
+        btn.textContent = u.designation ? `${u.username} — ${u.designation}` : u.username;
         btn.onclick = () => {
           uploadRecipients.push(u);
           $('uploadRecipientSearch').value = '';
@@ -463,7 +475,7 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'recipient-option';
-        btn.textContent = `Share with ${u.username}`;
+        btn.textContent = u.designation ? `Share with ${u.username} (${u.designation})` : `Share with ${u.username}`;
         btn.onclick = () => shareWithUser(u);
         box.appendChild(btn);
       });
@@ -648,6 +660,126 @@
     loadPublicFiles('');
   });
 
+  // Profile
+  async function loadProfile() {
+    const res = await fetch('/api/profile');
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data.profile) renderProfile(data.profile, data.stats || {});
+  }
+
+  function renderProfile(profile, stats) {
+    const displayTitle = profile.fullName || profile.username;
+    const initials = displayTitle
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map(part => part[0].toUpperCase())
+      .join('') || profile.username.slice(0, 2).toUpperCase();
+
+    $('profileAvatar').textContent = initials;
+    $('profileHeroName').textContent = displayTitle;
+
+    const desigBadge = $('profileDesignationBadge');
+    if (profile.designation) {
+      desigBadge.textContent = profile.designation;
+      desigBadge.classList.remove('hidden');
+    } else {
+      desigBadge.textContent = '';
+      desigBadge.classList.add('hidden');
+    }
+
+    const joined = profile.createdAt ? new Date(profile.createdAt).toLocaleDateString() : '—';
+    const deptPart = profile.department ? ` · ${profile.department}` : '';
+    $('profileHeroMeta').textContent = `@${profile.username} · ${profile.email}${deptPart} · Member since ${joined}`;
+
+    $('profileOwnedStat').textContent = `${stats.ownedCount ?? cachedOwned.length} Uploaded`;
+    $('profileSharedStat').textContent = `${stats.sharedCount ?? cachedShared.length} Shared With Me`;
+    updateKeyStatus();
+
+    $('profUsername').value = profile.username || '';
+    $('profEmail').value = profile.email || '';
+    $('profFullName').value = profile.fullName || '';
+    $('profDesignation').value = profile.designation || '';
+    $('profDepartment').value = profile.department || '';
+    $('profPhone').value = profile.phone || '';
+    $('profBio').value = profile.bio || '';
+  }
+
+  $('profileForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    setMsg($('profileMsg'), '');
+    const btn = $('saveProfileBtn');
+    btn.disabled = true;
+
+    try {
+      const res = await fetch('/api/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: $('profUsername').value.trim(),
+          email: $('profEmail').value.trim(),
+          fullName: $('profFullName').value.trim(),
+          designation: $('profDesignation').value.trim(),
+          department: $('profDepartment').value.trim(),
+          phone: $('profPhone').value.trim(),
+          bio: $('profBio').value.trim()
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) return setMsg($('profileMsg'), data.error || 'Could not update profile.');
+
+      currentUser.username = data.profile.username;
+      $('userBadge').textContent = data.profile.username;
+      renderProfile(data.profile, { ownedCount: cachedOwned.length, sharedCount: cachedShared.length });
+      setMsg($('profileMsg'), 'Profile updated successfully.', true);
+    } catch {
+      setMsg($('profileMsg'), 'Network error while saving profile.');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $('passwordForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    setMsg($('passwordMsg'), '');
+
+    const currentPassword = $('currentPassword').value;
+    const newPassword = $('newPassword').value;
+    const confirmNewPassword = $('confirmNewPassword').value;
+
+    if (!currentPassword) return setMsg($('passwordMsg'), 'Enter your current password.');
+    if (newPassword.length < 8) return setMsg($('passwordMsg'), 'New password must be at least 8 characters.');
+    if (newPassword !== confirmNewPassword) return setMsg($('passwordMsg'), 'New passwords do not match.');
+    if (!(await ensureKeys())) return setMsg($('passwordMsg'), 'Unlock your private key first.');
+
+    const btn = $('savePasswordBtn');
+    btn.disabled = true;
+    setMsg($('passwordMsg'), 'Re-encrypting private key and updating password…', true);
+
+    try {
+      const rewrapped = await reencryptPrivateKey(newPassword);
+      const res = await fetch('/api/profile/password', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          currentPassword,
+          newPassword,
+          ...rewrapped
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) return setMsg($('passwordMsg'), data.error || 'Could not update password.');
+
+      $('passwordForm').reset();
+      setMsg($('passwordMsg'), 'Password and encryption key updated successfully.', true);
+    } catch (err) {
+      setMsg($('passwordMsg'), err.message || 'Could not update password.');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
   // Boot
   (async () => {
     const meRes = await fetch('/api/me');
@@ -655,6 +787,6 @@
     currentUser = await meRes.json();
     $('userBadge').textContent = currentUser.username;
     await ensureKeys();
-    await Promise.all([loadFiles(), loadPublicFiles()]);
+    await Promise.all([loadFiles(), loadPublicFiles(), loadProfile()]);
   })();
 })();
